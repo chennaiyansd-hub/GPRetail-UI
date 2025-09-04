@@ -1,0 +1,2605 @@
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Box,
+  Grid,
+  Typography,
+  Card,
+  CardContent,
+  Avatar,
+  Chip,
+  Button,
+  useTheme,
+  alpha,
+  IconButton,
+  Tooltip,
+  Paper,
+  Tabs,
+  Tab,
+  TextField,
+  InputAdornment,
+  Stack,
+  Divider,
+  Switch,
+  FormControlLabel,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Badge,
+  LinearProgress,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemAvatar,
+} from '@mui/material';
+import {
+  LineChart,
+  BarChart,
+  ChartContainer,
+  ChartsXAxis,
+  ChartsYAxis,
+  ChartsLegend,
+  ChartsGrid,
+  ChartsTooltip,
+} from '@mui/x-charts';
+import {
+  Dashboard,
+  TrendingUp,
+  TrendingDown,
+  Inventory,
+  People,
+  ShoppingCart,
+  AccountBalance,
+  Store,
+  Analytics,
+  Refresh,
+  Search,
+  CalendarToday,
+  LocationOn,
+  Receipt,
+  FilterList,
+  MoreVert,
+  Circle,
+  Assessment,
+  Timeline,
+  ShowChart,
+  CloudSync,
+  CloudOff,
+  Warehouse,
+  CreditCard,
+  AccountCircle,
+  Work,
+  Group,
+  Cake,
+  PersonAdd,
+  Close,
+  Warning,
+  CheckCircle,
+  Schedule,
+  PieChart,
+  AttachMoney,
+  BusinessCenter,
+  Assignment,
+} from '@mui/icons-material';
+import { BarChart as MuiBarChart, LineChart as MuiLineChart, PieChart as MuiPieChart } from '@mui/x-charts';
+import { DataGrid } from '@mui/x-data-grid';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+
+// Error Boundary Component
+class DashboardErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null, errorInfo: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    // Update state so the next render will show the fallback UI
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    // Log the error to console and update state with error details
+    console.error('Dashboard Error Boundary caught an error:', error, errorInfo);
+    this.setState({
+      error: error,
+      errorInfo: errorInfo
+    });
+  }
+
+  render() {
+    if (this.state.hasError) {
+      // Fallback UI with retry functionality
+      return (
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: '60vh',
+            p: 4,
+            textAlign: 'center'
+          }}
+        >
+          <Card
+            elevation={3}
+            sx={{
+              p: 4,
+              maxWidth: 600,
+              borderRadius: 2,
+              background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)'
+            }}
+          >
+            <Avatar
+              sx={{
+                width: 64,
+                height: 64,
+                bgcolor: 'error.main',
+                mx: 'auto',
+                mb: 3
+              }}
+            >
+              <Warning sx={{ fontSize: 32 }} />
+            </Avatar>
+            <Typography variant="h5" gutterBottom fontWeight={600} color="error.main">
+              Dashboard Error
+            </Typography>
+            <Typography variant="body1" color="text.secondary" paragraph>
+              Something went wrong while loading the dashboard. This could be due to a data loading issue or a component error.
+            </Typography>
+            <Box sx={{ mt: 3, mb: 2 }}>
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={() => {
+                  this.setState({ hasError: false, error: null, errorInfo: null });
+                  window.location.reload();
+                }}
+                sx={{ mr: 2 }}
+              >
+                Reload Dashboard
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  this.setState({ hasError: false, error: null, errorInfo: null });
+                }}
+              >
+                Try Again
+              </Button>
+            </Box>
+            {process.env.NODE_ENV === 'development' && this.state.error && (
+              <Box
+                sx={{
+                  mt: 3,
+                  p: 2,
+                  bgcolor: 'grey.100',
+                  borderRadius: 1,
+                  textAlign: 'left',
+                  maxHeight: 200,
+                  overflow: 'auto'
+                }}
+              >
+                <Typography variant="caption" fontWeight={600} color="error.main">
+                  Error Details (Development Mode):
+                </Typography>
+                <Typography variant="caption" component="pre" sx={{ fontSize: '0.75rem', mt: 1 }}>
+                  {this.state.error.toString()}
+                </Typography>
+              </Box>
+            )}
+          </Card>
+        </Box>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+function DashboardsPage() {
+  // Hook to make MUI X Charts fill available card width
+  const useContainerWidth = () => {
+    const ref = useRef(null);
+    const [width, setWidth] = useState(0);
+    useEffect(() => {
+      if (!ref.current) return;
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const newWidth = entry.contentRect.width;
+            setWidth(newWidth);
+        }
+      });
+      observer.observe(ref.current);
+      return () => observer.disconnect();
+    }, []);
+    return [ref, width];
+  };
+
+  // Location and real-time data state management
+  const [selectedLocation, setSelectedLocation] = useState('All Stores');
+  const [isRealTimeActive, setIsRealTimeActive] = useState(true);
+  const [realTimeData, setRealTimeData] = useState({
+    hourlyData: {
+      bills: [5,12,18,28,42,58,72,85,68,62,55,48,38,28,22,18,12],
+      sales: [45000,89000,145000,235000,385000,485000,625000,720000,580000,520000,465000,385000,295000,225000,175000,125000,85000],
+      avgOrder: [9000,7400,8000,8400,9200,8400,8700,8500,8500,8400,8500,8000,7800,8000,8000,7000,7100],
+    },
+    dailyData: {
+      sales: [3.8,4.1,4.6,4.2,3.8,4.5,5.2,4.8,5.8,6.2,5.4,4.8,5.2,5.6],
+      orders: [45,52,58,48,42,56,68,62,75,82,68,58,65,72],
+      units: [1.4,1.8,2.2,1.6,1.4,2.8,2.4,3.2,3.6,3.2,3.8,3.4,2.4,2.8],
+      profitMargin: [18.5,22.3,25.8,21.2,19.8,26.4,28.1,31.2,34.6,36.8,32.4,29.8,31.5,33.2],
+    },
+    lastUpdated: new Date(),
+    location: 'All Stores',
+  });
+
+  // Location options for filtering
+  const locationOptions = [
+    'All Stores',
+    'Mumbai - Central',
+    'Mumbai - Western',
+    'Delhi - Connaught Place',
+    'Delhi - Karol Bagh',
+    'Bangalore - MG Road',
+    'Bangalore - Brigade Road',
+    'Chennai - T. Nagar',
+    'Chennai - Express Avenue',
+    'Pune - FC Road',
+    'Hyderabad - Banjara Hills',
+  ];
+
+  // Real-time data fetching based on location
+  useEffect(() => {
+    if (!isRealTimeActive) return;
+    
+    const fetchLocationData = (location) => {
+      // Simulate different data patterns for different locations
+      const locationMultipliers = {
+        'All Stores': { sales: 1.0, bills: 1.0, orders: 1.0 },
+        'Mumbai - Central': { sales: 1.2, bills: 1.1, orders: 1.15 },
+        'Mumbai - Western': { sales: 0.9, bills: 0.95, orders: 0.92 },
+        'Delhi - Connaught Place': { sales: 1.1, bills: 1.05, orders: 1.08 },
+        'Delhi - Karol Bagh': { sales: 0.85, bills: 0.9, orders: 0.87 },
+        'Bangalore - MG Road': { sales: 1.05, bills: 1.0, orders: 1.02 },
+        'Bangalore - Brigade Road': { sales: 0.95, bills: 0.98, orders: 0.96 },
+        'Chennai - T. Nagar': { sales: 0.9, bills: 0.92, orders: 0.91 },
+        'Chennai - Express Avenue': { sales: 1.15, bills: 1.08, orders: 1.12 },
+        'Pune - FC Road': { sales: 0.8, bills: 0.85, orders: 0.82 },
+        'Hyderabad - Banjara Hills': { sales: 1.0, bills: 0.95, orders: 0.98 },
+      };
+      
+      const multiplier = locationMultipliers[location] || locationMultipliers['All Stores'];
+      return multiplier;
+    };
+
+    const interval = setInterval(() => {
+      const locationMultiplier = fetchLocationData(selectedLocation);
+      
+      setRealTimeData(prev => {
+        const currentHour = new Date().getHours();
+        const currentDay = new Date().getDate();
+        
+        // Simulate real-time hourly updates with location variations
+        const newHourlyData = { ...prev.hourlyData };
+        if (currentHour >= 6 && currentHour <= 22) {
+          const hourIndex = currentHour - 6;
+          // Add random variation with location multiplier
+          const variation = (Math.random() - 0.5) * 0.1; // ±5% variation
+          newHourlyData.bills[hourIndex] = Math.max(1, Math.floor(newHourlyData.bills[hourIndex] * (1 + variation) * locationMultiplier.bills));
+          newHourlyData.sales[hourIndex] = Math.max(1000, Math.floor(newHourlyData.sales[hourIndex] * (1 + variation) * locationMultiplier.sales));
+          newHourlyData.avgOrder[hourIndex] = Math.max(5000, Math.floor(newHourlyData.avgOrder[hourIndex] * (1 + variation * 0.5)));
+        }
+
+        // Simulate real-time daily updates with location variations
+        const newDailyData = { ...prev.dailyData };
+        const lastIndex = newDailyData.sales.length - 1;
+        const dailyVariation = (Math.random() - 0.5) * 0.08; // ±4% variation
+        newDailyData.sales[lastIndex] = Math.max(1.0, parseFloat((newDailyData.sales[lastIndex] * (1 + dailyVariation) * locationMultiplier.sales).toFixed(1)));
+        newDailyData.orders[lastIndex] = Math.max(10, Math.floor(newDailyData.orders[lastIndex] * (1 + dailyVariation) * locationMultiplier.orders));
+        newDailyData.units[lastIndex] = Math.max(0.5, parseFloat((newDailyData.units[lastIndex] * (1 + dailyVariation * 0.7)).toFixed(1)));
+        newDailyData.profitMargin[lastIndex] = Math.max(10, parseFloat((newDailyData.profitMargin[lastIndex] * (1 + dailyVariation * 0.3)).toFixed(1)));
+
+        return {
+          hourlyData: newHourlyData,
+          dailyData: newDailyData,
+          lastUpdated: new Date(),
+          location: selectedLocation,
+        };
+      });
+    }, 3000); // Update every 3 seconds for more dynamic feel
+
+    return () => clearInterval(interval);
+  }, [selectedLocation, isRealTimeActive]);
+
+  // Handle location change with immediate data fetch
+  const handleLocationChange = (newLocation) => {
+    setSelectedLocation(newLocation);
+    
+    // Immediately apply location-specific data patterns
+    const locationMultipliers = {
+      'All Stores': { sales: 1.0, bills: 1.0, orders: 1.0 },
+      'Mumbai - Central': { sales: 1.2, bills: 1.1, orders: 1.15 },
+      'Mumbai - Western': { sales: 0.9, bills: 0.95, orders: 0.92 },
+      'Delhi - Connaught Place': { sales: 1.1, bills: 1.05, orders: 1.08 },
+      'Delhi - Karol Bagh': { sales: 0.85, bills: 0.9, orders: 0.87 },
+      'Bangalore - MG Road': { sales: 1.05, bills: 1.0, orders: 1.02 },
+      'Bangalore - Brigade Road': { sales: 0.95, bills: 0.98, orders: 0.96 },
+      'Chennai - T. Nagar': { sales: 0.9, bills: 0.92, orders: 0.91 },
+      'Chennai - Express Avenue': { sales: 1.15, bills: 1.08, orders: 1.12 },
+      'Pune - FC Road': { sales: 0.8, bills: 0.85, orders: 0.82 },
+      'Hyderabad - Banjara Hills': { sales: 1.0, bills: 0.95, orders: 0.98 },
+    };
+    
+    const multiplier = locationMultipliers[newLocation] || locationMultipliers['All Stores'];
+    
+    // Apply base data with location multiplier for immediate update
+    setRealTimeData(prev => ({
+      hourlyData: {
+        bills: [5,12,18,28,42,58,72,85,68,62,55,48,38,28,22,18,12].map(v => Math.floor(v * multiplier.bills)),
+        sales: [45000,89000,145000,235000,385000,485000,625000,720000,580000,520000,465000,385000,295000,225000,175000,125000,85000].map(v => Math.floor(v * multiplier.sales)),
+        avgOrder: [9000,7400,8000,8400,9200,8400,8700,8500,8500,8400,8500,8000,7800,8000,8000,7000,7100],
+      },
+      dailyData: {
+        sales: [3.8,4.1,4.6,4.2,3.8,4.5,5.2,4.8,5.8,6.2,5.4,4.8,5.2,5.6].map(v => parseFloat((v * multiplier.sales).toFixed(1))),
+        orders: [45,52,58,48,42,56,68,62,75,82,68,58,65,72].map(v => Math.floor(v * multiplier.orders)),
+        units: [1.4,1.8,2.2,1.6,1.4,2.8,2.4,3.2,3.6,3.2,3.8,3.4,2.4,2.8],
+        profitMargin: [18.5,22.3,25.8,21.2,19.8,26.4,28.1,31.2,34.6,36.8,32.4,29.8,31.5,33.2],
+      },
+      lastUpdated: new Date(),
+      location: newLocation,
+    }));
+  };
+
+  // Reusable responsive BarChart wrapper (fixes rules-of-hooks issue from inline IIFE usage)
+  const ResponsiveBarChart = ({ xAxisData, series, height = 320, margin = { top: 20, right: 30, left: 48, bottom: 56 }, grid = { horizontal: true }, slotProps }) => {
+    const [ref, width] = useContainerWidth();
+    // Adaptive height: allow taller charts on wider screens
+    const computedHeight = Math.max(height, Math.min( Math.round(width * 0.38), 480));
+    return (
+      <Box ref={ref} sx={{ width: '100%', flexGrow: 1, minHeight: computedHeight }}>
+        {width > 0 && (
+          <BarChart
+            xAxis={[{ scaleType: 'band', data: xAxisData }]}
+            series={series}
+            width={width}
+            height={computedHeight}
+            margin={margin}
+            grid={grid}
+            slotProps={slotProps}
+          />
+        )}
+      </Box>
+    );
+  };
+
+  // Enhanced animated combo chart with professional styling
+  const ResponsiveComboChart = ({
+    xAxisData,
+    barSeries = [],
+    lineSeries = [],
+    leftLabel = 'Value',
+    rightLabel,
+    height = 320,
+    minHeight = 260,
+    maxHeight = 500,
+    margin = { top: 20, right: 56, left: 64, bottom: 52 },
+    animationDuration = 1000,
+  }) => {
+    const [ref, width] = useContainerWidth();
+    const [animationKey, setAnimationKey] = useState(0);
+    const computedHeight = Math.max(minHeight, Math.min(Math.round(width * 0.38), maxHeight, height));
+    
+    // Trigger animation on mount and data changes
+    useEffect(() => {
+      const timer = setTimeout(() => setAnimationKey(prev => prev + 1), 100);
+      return () => clearTimeout(timer);
+    }, [xAxisData, barSeries, lineSeries]);
+
+    const formatCurrency = (v) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+    const formatNumber = (v) => `${v}`;
+    const formatCompact = (v) => v >= 100000 ? `${(v/100000).toFixed(1)}L` : `${v}`;
+    
+    const series = [
+      ...barSeries.map(s => ({ 
+        type: 'bar', 
+        valueFormatter: s.currency ? formatCurrency : s.compact ? formatCompact : formatNumber,
+        borderRadius: 6,
+        barLabel: false,
+        animationDuration,
+        highlightScope: { highlighted: 'item', faded: 'global' },
+        ...s 
+      })),
+      ...lineSeries.map(s => ({ 
+        type: 'line', 
+        curve: 'natural', 
+        area: true, 
+        areaOpacity: 0.12,
+        valueFormatter: s.currency ? formatCurrency : s.compact ? formatCompact : formatNumber,
+        strokeWidth: 3,
+        markerSize: 6,
+        animationDuration,
+        highlightScope: { highlighted: 'item', faded: 'global' },
+        connectNulls: false,
+        ...s 
+      })),
+    ];
+    
+    const hasRight = !!rightLabel || lineSeries.some(s => s.yAxisKey === 'right');
+    const yAxes = [
+      { id: 'left', scaleType: 'linear', label: leftLabel, tickMinStep: 1 },
+      hasRight ? { id: 'right', scaleType: 'linear', position: 'right', label: rightLabel || '', tickMinStep: 1 } : null,
+    ].filter(Boolean);
+    
+    return (
+      <Box 
+        ref={ref} 
+        sx={{ 
+          width: '100%', 
+          flexGrow: 1, 
+          minHeight: computedHeight,
+          '& .MuiCharts-root': {
+            '& .MuiChartsAxis-tick': {
+              transition: 'all 0.3s ease-in-out',
+            },
+            '& .MuiChartsTooltip-root': {
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(0, 0, 0, 0.1)',
+              borderRadius: '8px',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
+            }
+          }
+        }}
+      >
+        {width > 0 && (
+          <ChartContainer
+            key={animationKey}
+            width={width}
+            height={computedHeight}
+            series={series}
+            xAxis={[{ scaleType: 'band', data: xAxisData }]}
+            yAxis={yAxes}
+            margin={margin}
+            sx={{
+              [`& .MuiChartsAxis-root line`]: { stroke: '#e0e0e0' },
+              [`& .MuiChartsAxis-tickLabel`]: { 
+                fontSize: 12, 
+                fontWeight: 500,
+                transition: 'all 0.2s ease-in-out',
+              },
+              [`& .MuiChartsLegend-root`]: { mb: 1 },
+              [`& .MuiChartsGrid-line`]: { 
+                strokeDasharray: '3 3', 
+                stroke: '#e5e7eb',
+                transition: 'stroke 0.3s ease-in-out',
+              },
+              [`& .MuiChartsBar-root`]: {
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              },
+              [`& .MuiChartsLine-root`]: {
+                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+              },
+            }}
+          >
+            <ChartsGrid horizontal vertical={false} />
+            <ChartsXAxis />
+            <ChartsYAxis axisId="left" />
+            {hasRight && <ChartsYAxis axisId="right" />}
+            <ChartsLegend position={{ vertical: 'top', horizontal: 'right' }} direction="row" />
+            <ChartsTooltip trigger="item" />
+          </ChartContainer>
+        )}
+      </Box>
+    );
+  };
+  const theme = useTheme();
+  const [selectedTab, setSelectedTab] = useState(0);
+  const [isOnline, setIsOnline] = useState(true);
+  const [startDate, setStartDate] = useState(new Date('2021-10-25'));
+  const [endDate, setEndDate] = useState(new Date('2021-10-25'));
+  const [settlementDialogOpen, setSettlementDialogOpen] = useState(false);
+  const [totalBillsDialogOpen, setTotalBillsDialogOpen] = useState(false);
+  const [employeesDialogOpen, setEmployeesDialogOpen] = useState(false);
+  const [stockValueDialogOpen, setStockValueDialogOpen] = useState(false);
+  const [totalReturnsDialogOpen, setTotalReturnsDialogOpen] = useState(false);
+
+  // Location options
+  const locations = [
+    { value: 'all', label: 'All Locations' },
+    { value: 'chennai', label: 'Chennai' },
+    { value: 'madurai', label: 'Madurai' },
+    { value: 'warehouse', label: 'Warehouse' },
+  ];
+
+  // Dashboard Header Data
+  const headerInfo = {
+    title: 'Intelligence Dashboard',
+    subtitle: 'Comprehensive analytics and insights for All Locations',
+    lastUpdate: '5:15:27 PM'
+  };
+
+  // Enhanced Summary Cards Data with Beautiful Icons
+  const summaryCards = [
+    {
+      title: 'Total Bills',
+      value: '₹680,142',
+      subtitle: '668 bills (492 unsettled)',
+      trend: 'up',
+      trendValue: '12.5% from last month',
+      color: '#4285f4',
+      bgColor: '#f8fbff',
+      icon: Receipt,
+    },
+    {
+      title: 'Settlement',
+      value: '₹723,605',
+      subtitle: '',
+      trend: 'up',
+      trendValue: '8.2% from last month',
+      color: '#34a853',
+      bgColor: '#f6fdf7',
+      icon: AttachMoney,
+    },
+    {
+      title: 'Employees',
+      value: '56/56',
+      subtitle: 'Present/Total',
+      trend: 'up',
+      trendValue: '3.8% from last month',
+      color: '#ff9800',
+      bgColor: '#fff8f0',
+      icon: People,
+    },
+    {
+      title: 'Stock Value',
+      value: '₹42,542,750',
+      subtitle: '₹64,820,043',
+      trend: 'down',
+      trendValue: '2.1% from last month',
+      color: '#9c27b0',
+      bgColor: '#fdf7ff',
+      icon: BusinessCenter,
+    },
+    {
+      title: 'Total Returns',
+      value: '₹48,325',
+      subtitle: '24 items returned',
+      trend: 'down',
+      trendValue: '1.5% from last month',
+      color: '#e91e63',
+      bgColor: '#fdf2f8',
+      icon: Assignment,
+    },
+  ];
+
+  // Sales Data
+  const salesData = [
+    { company: 'Amreen Boutique', location: 'Chennai', count: 125, qty: 485, value: '₹285,000' },
+    { company: 'Fashion Palace', location: 'Madurai', count: 98, qty: 365, value: '₹198,000' },
+    { company: 'Silk Center', location: 'Chennai', count: 87, qty: 298, value: '₹165,000' },
+    { company: 'Designer Hub', location: 'Madurai', count: 76, qty: 245, value: '₹142,000' },
+    { company: 'Textile World', location: 'Chennai', count: 65, qty: 198, value: '₹125,000' },
+  ];
+
+  // Settlement Data
+  const settlementData = [
+    { location: 'Chennai', cash: '₹152,630', card: '₹237,852', upi: '₹116,987', credit: '₹59,854', return: '-₹18,425', discount: '-₹14,502' },
+    { location: 'Madurai', cash: '₹119,665', card: '₹174,839', upi: '₹99,178', credit: '₹41,412', return: '-₹6,136', discount: '-₹10,163' },
+  ];
+
+  // Stock Value Data
+  const stockData = [
+    { location: 'Main Warehouse', stockValue: '₹15,895,000', salesValue: '₹2,850,000', icon: Warehouse, color: '#28a745' },
+    { location: 'Madurai Store', stockValue: '₹8,950,000', salesValue: '₹1,650,000', icon: Store, color: '#007bff' },
+    { location: 'Chennai Store', stockValue: '₹12,450,000', salesValue: '₹2,250,000', icon: Store, color: '#007bff' },
+  ];
+
+  // Fast Moving Products
+  const fastMovingProducts = [
+    { product: 'Saree-1', company: 'Amreen Boutique', value: '₹285,000', units: 145, trend: 'up' },
+    { product: 'Designer Lehenga', company: 'Silk Center', value: '₹195,000', units: 98, trend: 'up' },
+    { product: 'Cotton Kurti', company: 'Fashion Palace', value: '₹165,000', units: 125, trend: 'up' },
+    { product: 'Silk Dupatta', company: 'Textile World', value: '₹142,000', units: 87, trend: 'down' },
+    { product: 'Party Wear', company: 'Designer Hub', value: '₹125,000', units: 76, trend: 'up' },
+  ];
+
+  // Salesperson Performance
+  const salespersonData = [
+    { rank: 1, name: 'Rajesh Kumar', location: 'Chennai', qty: 145, value: '₹285,000' },
+    { rank: 2, name: 'Priya Sharma', location: 'Madurai', qty: 132, value: '₹265,000' },
+    { rank: 3, name: 'Ahmed Ali', location: 'Chennai', qty: 118, value: '₹245,000' },
+    { rank: 4, name: 'Sneha Patel', location: 'Madurai', qty: 98, value: '₹198,000' },
+  ];
+
+  // Employee Summary
+  const employeeData = {
+    totalEmployees: 78,
+    presentToday: 73,
+    onLeave: 6,
+    avgProductivity: 87.42,
+    sections: [
+      { section: 'Sarees', total: 18, leave: 2 },
+      { section: 'Handloom', total: 12, leave: 1 },
+      { section: 'Girls', total: 15, leave: 0 },
+      { section: 'Matching', total: 10, leave: 1 },
+      { section: 'Billing', total: 8, leave: 0 },
+      { section: 'Security', total: 6, leave: 1 },
+    ],
+    summary: [
+      { type: 'Birthday', count: 3, color: 'success', icon: Cake },
+      { type: 'New Joinings', count: 2, color: 'primary', icon: PersonAdd },
+      { type: 'Marriage', count: 1, color: 'warning', icon: People },
+      { type: 'Others', count: 4, color: 'info', icon: Group },
+    ]
+  };
+
+  // Warehouse Activities
+  const warehouseActivities = [
+    { activity: 'Invoice Preparation', completed: 85, total: 100, percentage: 85 },
+    { activity: 'Barcode Generating', completed: 92, total: 100, percentage: 92 },
+    { activity: 'Completed', completed: 73, total: 100, percentage: 73 },
+  ];
+
+  // Finance Data
+  const financeData = {
+    receivables: '₹503,117',
+    payables: '₹338,205',
+    cashFlow: '₹225,833',
+    profitMargin: 25.61,
+  };
+
+  // CRM Data
+  const crmData = {
+    newLeads: 128,
+    conversionRate: 16.38,
+    activeDeals: 86,
+    satisfaction: 91.36,
+  };
+
+  // Sales Module Data
+  const salesModuleData = {
+    monthlyTarget: '₹1,200,000',
+    achievement: 86,
+    avgOrderValue: '₹3,932',
+    newCustomers: 45,
+  };
+
+  // Chart Data
+  const salesGraphData = {
+    xAxis: ['7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM'],
+    billCount: [10, 15, 20, 35, 45, 50, 65, 70, 55, 48, 42, 35, 25, 20, 15],
+    salesValue: [75000, 112500, 150000, 262500, 337500, 375000, 487500, 525000, 412500, 360000, 315000, 262500, 187500, 150000, 112500],
+  };
+
+  const businessTrendData = {
+    xAxis: ['Oct 19', 'Oct 20', 'Oct 21', 'Oct 22', 'Oct 23', 'Oct 24', 'Oct 25', 'Oct 26', 'Oct 27'],
+    salesValue: [2.1, 1.8, 4.2, 3.8, 4.5, 5.2, 4.8, 5.1, 4.9],
+    units: [1.6, 1.4, 2.8, 2.4, 3.2, 3.6, 3.2, 3.8, 3.4],
+    trend: [4.2, 4.5, 4.8, 5.8, 6.2, 7.8, 7.4, 7.6, 7.8],
+  };
+
+  const paymentDistribution = [
+    { id: 0, value: 35, label: 'Cash', color: '#28a745' },
+    { id: 1, value: 30, label: 'Card', color: '#007bff' },
+    { id: 2, value: 20, label: 'UPI', color: '#6f42c1' },
+    { id: 3, value: 15, label: 'Credit', color: '#fd7e14' },
+  ];
+
+  const handleTabChange = (event, newValue) => {
+    setSelectedTab(newValue);
+  };
+
+  const toggleOnlineMode = () => {
+    setIsOnline(!isOnline);
+  };
+
+  const CustomMetricCard = ({ metric, onClick }) => {
+    const IconComponent = metric.icon;
+    
+    return (
+      <Card 
+        elevation={0}
+        sx={{
+          height: '210px',
+          width: '100%',
+          minHeight: '210px',
+          maxHeight: '210px',
+          background: `linear-gradient(135deg, ${metric.bgColor} 0%, ${alpha(metric.bgColor, 0.8)} 100%)`,
+          border: `1px solid ${alpha(metric.color, 0.15)}`,
+          borderRadius: 1,
+          transition: 'all 0.3s ease-in-out',
+          cursor: onClick ? 'pointer' : 'default',
+          position: 'relative',
+          overflow: 'hidden',
+          '&:hover': {
+            boxShadow: `0 16px 40px ${alpha(metric.color, 0.3)}`,
+            transform: 'translateY(-8px) scale(1.02)',
+            border: `1px solid ${alpha(metric.color, 0.5)}`,
+          },
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '5px',
+            background: `linear-gradient(90deg, ${metric.color} 0%, ${alpha(metric.color, 0.7)} 100%)`,
+            borderRadius: '1px 1px 0 0',
+          }
+        }}
+        onClick={onClick}
+      >
+        <CardContent sx={{ 
+          p: 4, 
+          height: '100%', 
+          display: 'flex', 
+          flexDirection: 'column', 
+          justifyContent: 'space-between',
+          gap: 2
+        }}>
+          {/* Header Section - Label and Icon */}
+          <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
+            <Typography 
+              variant="h6" 
+              color="text.secondary" 
+              fontWeight={600} 
+              sx={{ fontSize: '1.1rem', lineHeight: 1.2 }}
+            >
+              {metric.title}
+            </Typography>
+            
+            {/* Enhanced Icon with Background */}
+            <Box
+              sx={{
+                width: 55,
+                height: 55,
+                borderRadius: 1,
+                background: `linear-gradient(135deg, ${alpha(metric.color, 0.2)} 0%, ${alpha(metric.color, 0.35)} 100%)`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: `2px solid ${alpha(metric.color, 0.25)}`,
+                backdropFilter: 'blur(10px)',
+                transition: 'all 0.3s ease-in-out',
+                flexShrink: 0,
+                '&:hover': {
+                  transform: 'scale(1.1) rotate(5deg)',
+                }
+              }}
+            >
+              <IconComponent 
+                sx={{ 
+                  color: metric.color, 
+                  fontSize: 28,
+                  filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.2))'
+                }} 
+              />
+            </Box>
+          </Box>
+
+          {/* Main Value Section */}
+          <Box sx={{ textAlign: 'left', mb: 1 }}>
+            <Typography 
+              variant="h4" 
+              fontWeight={800} 
+              color="text.primary" 
+              sx={{ 
+                lineHeight: 1.1,
+                fontSize: '1.8rem',
+                mb: 1
+              }}
+            >
+              {metric.value}
+            </Typography>
+            {metric.subtitle && (
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ opacity: 0.8, fontSize: '0.85rem', lineHeight: 1.3 }}
+              >
+                {metric.subtitle}
+              </Typography>
+            )}
+          </Box>
+          
+          {/* Enhanced Trend Indicator */}
+          {metric.trend && (
+            <Box display="flex" alignItems="center" justifyContent="flex-start" mt="auto">
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.2,
+                  px: 2.5,
+                  py: 1.2,
+                  borderRadius: 1,
+                  backgroundColor: metric.trend === 'up' 
+                    ? alpha('#28a745', 0.15) 
+                    : alpha('#dc3545', 0.15),
+                  border: `1px solid ${metric.trend === 'up' 
+                    ? alpha('#28a745', 0.3) 
+                    : alpha('#dc3545', 0.3)}`,
+                  transition: 'all 0.2s ease-in-out',
+                  minWidth: 'fit-content'
+                }}
+              >
+                {metric.trend === 'up' ? (
+                  <TrendingUp sx={{ fontSize: 20, color: '#28a745' }} />
+                ) : (
+                  <TrendingDown sx={{ fontSize: 20, color: '#dc3545' }} />
+                )}
+                <Typography 
+                  variant="body2" 
+                  fontWeight={700}
+                  color={metric.trend === 'up' ? '#28a745' : '#dc3545'}
+                  sx={{ fontSize: '0.95rem' }}
+                >
+                  {metric.trendValue}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
+
+  // Tab Content Components
+  const OverviewTab = () => (
+    <Grid  container spacing={3} sx={{ mt: 0 }}>
+      {/* Enhanced Summary Cards First */}
+      {summaryCards.map((card, index) => (
+        <Grid item xs={12} sm={6} md={2.4} lg={22} xl={12} key={index} sx={{ display: 'flex' }}>
+          <CustomMetricCard 
+            metric={card} 
+            onClick={
+              index === 0 ? () => setTotalBillsDialogOpen(true) :
+              index === 1 ? () => setSettlementDialogOpen(true) :
+              index === 2 ? () => setEmployeesDialogOpen(true) :
+              index === 3 ? () => setStockValueDialogOpen(true) :
+              index === 4 ? () => setTotalReturnsDialogOpen(true) : null
+            }
+            sx={{ width: '100%', height: '100%' }}
+          />
+        </Grid>
+      ))}
+
+      {/* Expanded Real-time Charts Container */}
+      <Grid container spacing={{ xs: 2, md: 3 }} sx={{ mt: 1, mb: 3 }}>
+        {/* Sales Graph (Hourly) - Enhanced Layout */}
+        <Grid item xs={12} lg={6} xl={6}>
+          <Card elevation={2} sx={{
+            borderRadius: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            height: { xs: 420, md: 480, lg: 520 },
+            width: '100%',
+            position: 'relative',
+            overflow: 'hidden'
+          }}>
+            <CardContent sx={{ p: { xs: 2, md: 3 }, display: 'flex', flexDirection: 'column', height: '100%', gap: 2 }}>
+              <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ flexShrink: 0 }}>
+                <Box>
+                  <Typography variant="h6" fontWeight={600} mb={0.5}>
+                    Sales Graph (Hourly) - {selectedLocation}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Bill count and sales value throughout the day
+                  </Typography>
+                </Box>
+                <Box display="flex" alignItems="center" gap={1}>
+                  <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: isRealTimeActive ? '#28a745' : '#6c757d',
+                      animation: isRealTimeActive ? 'pulse 2s infinite' : 'none',
+                      '@keyframes pulse': {
+                        '0%': { opacity: 1 },
+                        '50%': { opacity: 0.5 },
+                        '100%': { opacity: 1 },
+                      },
+                    }}
+                  />
+                  <Typography variant="caption" color={isRealTimeActive ? "success.main" : "text.disabled"} fontWeight={600}>
+                    {isRealTimeActive ? 'LIVE' : 'PAUSED'}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {realTimeData.lastUpdated.toLocaleTimeString()}
+                  </Typography>
+                </Box>
+              </Box>
+              <Box sx={{ flexGrow: 1, width: '100%', minHeight: 0 }}>
+                <ResponsiveComboChart
+                  xAxisData={['6 AM','7 AM','8 AM','9 AM','10 AM','11 AM','12 PM','1 PM','2 PM','3 PM','4 PM','5 PM','6 PM','7 PM','8 PM','9 PM','10 PM']}
+                  barSeries={[
+                    { 
+                      id: 'bills', 
+                      data: realTimeData.hourlyData.bills, 
+                      label: 'Bill Count', 
+                      color: '#4285f4', 
+                      yAxisKey: 'left',
+                      animationDuration: 800,
+                    },
+                  ]}
+                  lineSeries={[
+                    { 
+                      id: 'sales', 
+                      data: realTimeData.hourlyData.sales, 
+                      label: 'Sales Value', 
+                      color: '#e53e3e', 
+                      yAxisKey: 'right', 
+                      currency: true,
+                      animationDuration: 1000,
+                      areaOpacity: 0.15,
+                    },
+                    { 
+                      id: 'avgOrder', 
+                      data: realTimeData.hourlyData.avgOrder, 
+                      label: 'Avg Order Value', 
+                      color: '#38a169', 
+                      yAxisKey: 'right', 
+                      currency: true,
+                      animationDuration: 1200,
+                      strokeDasharray: '5,5',
+                      area: false,
+                    },
+                  ]}
+                  leftLabel="Bill Count"
+                  rightLabel="Sales (₹)"
+                  height={380}
+                  animationDuration={600}
+                />
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Business Trend (Daily) - Enhanced Layout */}
+        <Grid item xs={12} lg={6} xl={6}>
+          <Card elevation={2} sx={{
+            borderRadius: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            height: { xs: 420, md: 480, lg: 520 },
+            width: '100%',
+            position: 'relative',
+            overflow: 'hidden'
+          }}>
+            <CardContent sx={{ p: { xs: 2, md: 3 }, display: 'flex', flexDirection: 'column', height: '100%', gap: 2 }}>
+              <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ flexShrink: 0 }}>
+                <Box>
+                  <Typography variant="h6" fontWeight={600} mb={0.5}>
+                    Business Trend (Daily) - {selectedLocation}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Daily sales value (Lakhs) and units (Crores)
+                  </Typography>
+                </Box>
+                <Box display="flex" alignItems="center" gap={1}>
+                  <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: isRealTimeActive ? '#28a745' : '#6c757d',
+                      animation: isRealTimeActive ? 'pulse 2s infinite' : 'none',
+                    }}
+                  />
+                  <Typography variant="caption" color={isRealTimeActive ? "success.main" : "text.disabled"} fontWeight={600}>
+                    {isRealTimeActive ? 'LIVE' : 'PAUSED'}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {realTimeData.lastUpdated.toLocaleTimeString()}
+                  </Typography>
+                </Box>
+              </Box>
+              <Box sx={{ flexGrow: 1, width: '100%', minHeight: 0 }}>
+                <ResponsiveComboChart
+                  xAxisData={['Oct 15','Oct 16','Oct 17','Oct 18','Oct 19','Oct 20','Oct 21','Oct 22','Oct 23','Oct 24','Oct 25','Oct 26','Oct 27','Oct 28']}
+                  barSeries={[
+                    { 
+                      id: 'salesLakhs', 
+                      data: realTimeData.dailyData.sales, 
+                      label: 'Sales (Lakhs)', 
+                      color: '#28a745', 
+                      yAxisKey: 'left',
+                      animationDuration: 900,
+                    },
+                    { 
+                      id: 'ordersCount', 
+                      data: realTimeData.dailyData.orders, 
+                      label: 'Orders Count', 
+                      color: '#fd7e14', 
+                      yAxisKey: 'left',
+                      animationDuration: 700,
+                    },
+                  ]}
+                  lineSeries={[
+                    { 
+                      id: 'unitsCrores', 
+                      data: realTimeData.dailyData.units, 
+                      label: 'Units (Crores)', 
+                      color: '#8e24aa', 
+                      yAxisKey: 'right',
+                      animationDuration: 1100,
+                      areaOpacity: 0.18,
+                    },
+                    { 
+                      id: 'profitMargin', 
+                      data: realTimeData.dailyData.profitMargin, 
+                      label: 'Profit Margin (%)', 
+                      color: '#6366f1', 
+                      yAxisKey: 'right',
+                      animationDuration: 1300,
+                      strokeDasharray: '8,4',
+                      area: false,
+                      markerSize: 8,
+                    },
+                  ]}
+                  leftLabel="Sales (Lakhs) / Orders"
+                  rightLabel="Units (Crores) / Margin (%)"
+                  height={380}
+                  animationDuration={600}
+                />
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Daily Sales Summary Table */}
+      <Grid item xs={12} md={6}>
+        <Card elevation={2} sx={{ borderRadius: 1 }}>
+          <CardContent sx={{ p: 3 }}>
+            <Typography variant="h6" fontWeight={600} mb={1}>
+              Daily Sales Summary
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              Today Sale: ₹602,990 (525 bills)
+            </Typography>
+            <Box sx={{ height: 350, width: '100%' }}>
+              <DataGrid
+                rows={[
+                  { id: 1, company: 'Amreen Boutique', location: 'Chennai', count: 125, quantity: 485, value: '₹285,000' },
+                  { id: 2, company: 'Fashion Palace', location: 'Madurai', count: 98, quantity: 365, value: '₹198,000' },
+                  { id: 3, company: 'Silk Center', location: 'Chennai', count: 87, quantity: 298, value: '₹165,000' },
+                  { id: 4, company: 'Designer Hub', location: 'Madurai', count: 76, quantity: 245, value: '₹142,000' },
+                  { id: 5, company: 'Textile World', location: 'Chennai', count: 65, quantity: 198, value: '₹125,000' },
+                ]}
+                columns={[
+                  { field: 'company', headerName: 'Company', flex: 1, minWidth: 140 },
+                  { field: 'location', headerName: 'Location', flex: 0.8, minWidth: 100 },
+                  { field: 'count', headerName: 'Count', flex: 0.6, minWidth: 80, type: 'number' },
+                  { field: 'quantity', headerName: 'Quantity', flex: 0.8, minWidth: 90, type: 'number' },
+                  { field: 'value', headerName: 'Value', flex: 0.8, minWidth: 100 },
+                ]}
+                pageSize={5}
+                rowsPerPageOptions={[5]}
+                disableSelectionOnClick
+                hideFooterPagination
+                hideFooterSelectedRowCount
+                sx={{
+                  border: 'none',
+                  '& .MuiDataGrid-columnHeaders': {
+                    backgroundColor: alpha('#f8f9fa', 0.8),
+                    borderRadius: '8px 8px 0 0',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                  },
+                  '& .MuiDataGrid-row': {
+                    '&:hover': {
+                      backgroundColor: alpha('#4285f4', 0.04),
+                    },
+                  },
+                  '& .MuiDataGrid-cell': {
+                    fontSize: '0.875rem',
+                    borderBottom: `1px solid ${alpha('#e0e0e0', 0.5)}`,
+                  },
+                }}
+              />
+            </Box>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Settlement Details Table */}
+      <Grid item xs={12} md={6}>
+        <Card elevation={2} sx={{ borderRadius: 1 }}>
+          <CardContent sx={{ p: 3 }}>
+            <Typography variant="h6" fontWeight={600} mb={1}>
+              Settlement Details
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              Payment method breakdown
+            </Typography>
+            <Box sx={{ height: 350, width: '100%' }}>
+              <DataGrid
+                rows={[
+                  { id: 1, method: 'Cash', chennai: '₹135,111', madurai: '₹106,297', total: '₹244,109', icon: '🟢' },
+                  { id: 2, method: 'Card', chennai: '₹197,691', madurai: '₹144,930', total: '₹327,833', icon: '🔵' },
+                  { id: 3, method: 'UPI', chennai: '₹101,631', madurai: '₹84,064', total: '₹173,929', icon: '🟣' },
+                  { id: 4, method: 'Credit', chennai: '₹48,234', madurai: '₹32,866', total: '₹77,322', icon: '🟠' },
+                  { id: 5, method: 'Return', chennai: '-₹8,117', madurai: '-₹5,125', total: '-₹13,312', icon: '🔴' },
+                  { id: 6, method: 'Discount', chennai: '-₹12,970', madurai: '-₹8,535', total: '-₹21,684', icon: '⚫' },
+                  { id: 7, method: 'Net Settlement', chennai: '₹461,580', madurai: '₹354,497', total: '₹788,197', icon: '💰' },
+                ]}
+                columns={[
+                  { 
+                    field: 'method', 
+                    headerName: 'Method', 
+                    flex: 1, 
+                    minWidth: 120,
+                    renderCell: (params) => (
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <span>{params.row.icon}</span>
+                        <span style={{ fontWeight: params.row.method === 'Net Settlement' ? 700 : 500 }}>
+                          {params.value}
+                        </span>
+                      </Box>
+                    ),
+                  },
+                  { 
+                    field: 'chennai', 
+                    headerName: 'Chennai', 
+                    flex: 0.8, 
+                    minWidth: 100,
+                    renderCell: (params) => (
+                      <span style={{ 
+                        fontWeight: params.row.method === 'Net Settlement' ? 700 : 500,
+                        color: params.value.includes('-') ? '#dc3545' : 
+                               params.row.method === 'Net Settlement' ? '#28a745' : 'inherit'
+                      }}>
+                        {params.value}
+                      </span>
+                    ),
+                  },
+                  { 
+                    field: 'madurai', 
+                    headerName: 'Madurai', 
+                    flex: 0.8, 
+                    minWidth: 100,
+                    renderCell: (params) => (
+                      <span style={{ 
+                        fontWeight: params.row.method === 'Net Settlement' ? 700 : 500,
+                        color: params.value.includes('-') ? '#dc3545' : 
+                               params.row.method === 'Net Settlement' ? '#28a745' : 'inherit'
+                      }}>
+                        {params.value}
+                      </span>
+                    ),
+                  },
+                  { 
+                    field: 'total', 
+                    headerName: 'Total', 
+                    flex: 0.8, 
+                    minWidth: 100,
+                    renderCell: (params) => (
+                      <span style={{ 
+                        fontWeight: 700,
+                        color: params.value.includes('-') ? '#dc3545' : 
+                               params.row.method === 'Net Settlement' ? '#28a745' : '#4285f4'
+                      }}>
+                        {params.value}
+                      </span>
+                    ),
+                  },
+                ]}
+                pageSize={7}
+                rowsPerPageOptions={[7]}
+                disableSelectionOnClick
+                hideFooterPagination
+                hideFooterSelectedRowCount
+                sx={{
+                  border: 'none',
+                  '& .MuiDataGrid-columnHeaders': {
+                    backgroundColor: alpha('#f8f9fa', 0.8),
+                    borderRadius: '8px 8px 0 0',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                  },
+                  '& .MuiDataGrid-row': {
+                    '&:hover': {
+                      backgroundColor: alpha('#4285f4', 0.04),
+                    },
+                    '&:last-child': {
+                      backgroundColor: alpha('#28a745', 0.08),
+                      fontWeight: 700,
+                    },
+                  },
+                  '& .MuiDataGrid-cell': {
+                    fontSize: '0.875rem',
+                    borderBottom: `1px solid ${alpha('#e0e0e0', 0.5)}`,
+                  },
+                }}
+              />
+            </Box>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
+  );
+
+  const PerformanceTab = () => (
+    <Grid container spacing={3}>
+      {/* Warehouse Activities */}
+      <Grid item xs={12} md={4}>
+        <Card elevation={2}>
+          <CardContent>
+            <Box display="flex" alignItems="center" gap={2} mb={3}>
+              <Avatar sx={{ bgcolor: '#28a745' }}>
+                <Warehouse />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" fontWeight={600}>Warehouse</Typography>
+                <Typography variant="body2" color="text.secondary">Inventory & Operations</Typography>
+              </Box>
+            </Box>
+            
+            <Box mb={2}>
+              <Typography variant="h4" fontWeight={700} color="primary">₹9,841,805</Typography>
+              <Typography variant="body2" color="text.secondary">Stock Value</Typography>
+            </Box>
+
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="body2">Low Stock Items</Typography>
+                <Chip label="56" size="small" color="error" />
+              </Box>
+              <Box>
+                <Typography variant="body2">Utilization Rate</Typography>
+                <Typography variant="h6" color="text.primary">74%</Typography>
+              </Box>
+              <Box>
+                <Typography variant="body2">Inbound Orders</Typography>
+                <Typography variant="h6" color="text.primary">59</Typography>
+              </Box>
+            </Stack>
+
+            <Button variant="outlined" fullWidth sx={{ mt: 2 }}>
+              New LR Entry
+            </Button>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* CRM */}
+      <Grid item xs={12} md={4}>
+        <Card elevation={2}>
+          <CardContent>
+            <Box display="flex" alignItems="center" gap={2} mb={3}>
+              <Avatar sx={{ bgcolor: '#007bff' }}>
+                <People />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" fontWeight={600}>CRM</Typography>
+                <Typography variant="body2" color="text.secondary">Customer Relations</Typography>
+              </Box>
+            </Box>
+
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="body2">New Leads</Typography>
+                <Typography variant="h4" fontWeight={700} color="primary">128</Typography>
+              </Box>
+              <Box>
+                <Typography variant="body2">Conversion Rate</Typography>
+                <Typography variant="h6" color="text.primary">16.38%</Typography>
+              </Box>
+              <Box>
+                <Typography variant="body2">Active Deals</Typography>
+                <Typography variant="h6" color="text.primary">86</Typography>
+              </Box>
+              <Box>
+                <Typography variant="body2">Satisfaction</Typography>
+                <Chip label="91.36%" color="success" />
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Sales */}
+      <Grid item xs={12} md={4}>
+        <Card elevation={2}>
+          <CardContent>
+            <Box display="flex" alignItems="center" gap={2} mb={3}>
+              <Avatar sx={{ bgcolor: '#9c27b0' }}>
+                <ShoppingCart />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" fontWeight={600}>Sales</Typography>
+                <Typography variant="body2" color="text.secondary">Revenue & Orders</Typography>
+              </Box>
+            </Box>
+
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="body2">Monthly Target</Typography>
+                <Typography variant="h4" fontWeight={700} color="primary">₹1,200,000</Typography>
+              </Box>
+              <Box>
+                <Typography variant="body2">Achievement</Typography>
+                <Box display="flex" alignItems="center" gap={1}>
+                  <LinearProgress variant="determinate" value={86} sx={{ flexGrow: 1 }} />
+                  <Typography variant="body2" fontWeight={600}>86%</Typography>
+                </Box>
+              </Box>
+              <Box>
+                <Typography variant="body2">Avg Order Value</Typography>
+                <Typography variant="h6" color="text.primary">₹3,932</Typography>
+              </Box>
+              <Box>
+                <Typography variant="body2">New Customers</Typography>
+                <Typography variant="h6" color="text.primary">45</Typography>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Finance */}
+      <Grid item xs={12} md={6}>
+        <Card elevation={2}>
+          <CardContent>
+            <Box display="flex" alignItems="center" gap={2} mb={3}>
+              <Avatar sx={{ bgcolor: '#fd7e14' }}>
+                <AccountBalance />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" fontWeight={600}>Finance</Typography>
+                <Typography variant="body2" color="text.secondary">Financial Health</Typography>
+              </Box>
+            </Box>
+
+            <Grid container spacing={2}>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Receivables</Typography>
+                <Typography variant="h5" fontWeight={600}>₹503,117</Typography>
+              </Grid>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Payables</Typography>
+                <Typography variant="h5" fontWeight={600}>₹338,205</Typography>
+              </Grid>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Cash Flow</Typography>
+                <Typography variant="h5" fontWeight={600} color="success.main">₹225,833</Typography>
+              </Grid>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Profit Margin</Typography>
+                <Chip label="25.61%" color="primary" />
+              </Grid>
+            </Grid>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Human Resources */}
+      <Grid item xs={12} md={6}>
+        <Card elevation={2}>
+          <CardContent>
+            <Box display="flex" alignItems="center" gap={2} mb={3}>
+              <Avatar sx={{ bgcolor: '#dc3545' }}>
+                <Group />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" fontWeight={600}>Human Resources</Typography>
+                <Typography variant="body2" color="text.secondary">Team Management</Typography>
+              </Box>
+            </Box>
+
+            <Grid container spacing={2}>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Total Employees</Typography>
+                <Typography variant="h5" fontWeight={600}>78</Typography>
+              </Grid>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Present Today</Typography>
+                <Chip label="73" color="success" />
+              </Grid>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">On Leave</Typography>
+                <Typography variant="h5" fontWeight={600}>6</Typography>
+              </Grid>
+              <Grid item xs={6}>
+                <Typography variant="body2" color="text.secondary">Avg Productivity</Typography>
+                <Chip label="87.42%" color="primary" />
+              </Grid>
+            </Grid>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Warehouse Activities Progress */}
+      <Grid item xs={12}>
+        <Card elevation={2}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} mb={3}>
+              Warehouse Activities
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              Current Operations
+            </Typography>
+            
+            <Grid container spacing={3}>
+              {warehouseActivities.map((activity, index) => (
+                <Grid item xs={12} md={4} key={index}>
+                  <Box>
+                    <Box display="flex" justifyContent="space-between" mb={1}>
+                      <Typography variant="body2" fontWeight={500}>{activity.activity}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {activity.completed}/{activity.total}
+                      </Typography>
+                    </Box>
+                    <LinearProgress 
+                      variant="determinate" 
+                      value={activity.percentage} 
+                      sx={{ height: 8, borderRadius: 1, mb: 1 }}
+                      color={activity.percentage > 80 ? 'success' : activity.percentage > 60 ? 'warning' : 'error'}
+                    />
+                    <Typography variant="h6" fontWeight={700} 
+                      color={activity.percentage > 80 ? 'success.main' : activity.percentage > 60 ? 'warning.main' : 'error.main'}>
+                      {activity.percentage}%
+                    </Typography>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
+  );
+
+  const ModuleReportsTab = () => (
+    <Grid container spacing={3}>
+      {/* Settlement Details */}
+      <Grid item xs={12} lg={8}>
+        <Card elevation={2}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} mb={3}>
+              Settlement Details
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              Payment method breakdown
+            </Typography>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Method</strong></TableCell>
+                    <TableCell align="right"><strong>Chennai</strong></TableCell>
+                    <TableCell align="right"><strong>Madurai</strong></TableCell>
+                    <TableCell align="right"><strong>Total</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Circle sx={{ color: '#28a745', fontSize: 8 }} />
+                        Cash
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">₹152,630</TableCell>
+                    <TableCell align="right">₹119,665</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>₹269,307</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Circle sx={{ color: '#007bff', fontSize: 8 }} />
+                        Card
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">₹237,852</TableCell>
+                    <TableCell align="right">₹174,839</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>₹432,979</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Circle sx={{ color: '#6f42c1', fontSize: 8 }} />
+                        UPI
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">₹116,987</TableCell>
+                    <TableCell align="right">₹99,178</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>₹218,533</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Circle sx={{ color: '#fd7e14', fontSize: 8 }} />
+                        Credit
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">₹59,854</TableCell>
+                    <TableCell align="right">₹41,412</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>₹101,219</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Circle sx={{ color: '#dc3545', fontSize: 8 }} />
+                        Return
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right" sx={{ color: 'error.main' }}>-₹18,425</TableCell>
+                    <TableCell align="right" sx={{ color: 'error.main' }}>-₹6,136</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, color: 'error.main' }}>-₹16,975</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <Circle sx={{ color: '#6c757d', fontSize: 8 }} />
+                        Discount
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right" sx={{ color: 'error.main' }}>-₹14,502</TableCell>
+                    <TableCell align="right" sx={{ color: 'error.main' }}>-₹10,163</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, color: 'error.main' }}>-₹26,026</TableCell>
+                  </TableRow>
+                  <TableRow sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
+                    <TableCell sx={{ fontWeight: 700 }}>Net Settlement</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹541,196</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹418,795</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, color: 'success.main' }}>₹979,037</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Employee Summary */}
+      <Grid item xs={12} lg={4}>
+        <Card elevation={2}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} mb={3}>
+              Employee Summary
+            </Typography>
+            <Grid container spacing={2}>
+              {employeeData.summary.map((item, index) => (
+                <Grid item xs={6} key={index}>
+                  <Box
+                    display="flex"
+                    alignItems="center"
+                    gap={2}
+                    p={2}
+                    sx={{
+                      backgroundColor: alpha(theme.palette[item.color].main, 0.1),
+                      borderRadius: 1,
+                      border: `1px solid ${alpha(theme.palette[item.color].main, 0.2)}`,
+                    }}
+                  >
+                    <Avatar
+                      sx={{
+                        bgcolor: alpha(theme.palette[item.color].main, 0.2),
+                        color: theme.palette[item.color].main,
+                        width: 40,
+                        height: 40,
+                      }}
+                    >
+                      <item.icon fontSize="small" />
+                    </Avatar>
+                    <Box>
+                      <Typography variant="h5" fontWeight={700} color={item.color + '.main'}>
+                        {item.count}
+                      </Typography>
+                      <Typography variant="caption" color="textSecondary">
+                        {item.type}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Section-wise Employees */}
+      <Grid item xs={12}>
+        <Card elevation={2}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} mb={3}>
+              Section-wise Employees
+            </Typography>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Section</strong></TableCell>
+                    <TableCell align="center"><strong>Total</strong></TableCell>
+                    <TableCell align="center"><strong>Leave</strong></TableCell>
+                    <TableCell align="center"><strong>Present</strong></TableCell>
+                    <TableCell align="center"><strong>Attendance %</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {employeeData.sections.map((section, index) => (
+                    <TableRow key={index} hover>
+                      <TableCell sx={{ fontWeight: 500 }}>{section.section}</TableCell>
+                      <TableCell align="center">
+                        <Chip label={section.total} size="small" color="primary" />
+                      </TableCell>
+                      <TableCell align="center">
+                        <Chip 
+                          label={section.leave} 
+                          size="small" 
+                          color={section.leave > 0 ? "warning" : "success"} 
+                        />
+                      </TableCell>
+                      <TableCell align="center">
+                        <Chip 
+                          label={section.total - section.leave} 
+                          size="small" 
+                          color="success" 
+                        />
+                      </TableCell>
+                      <TableCell align="center">
+                        <Typography variant="body2" fontWeight={600}>
+                          {Math.round(((section.total - section.leave) / section.total) * 100)}%
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
+  );
+
+  const AnalyticsTab = () => (
+    <Grid container spacing={3}>
+      {/* Revenue Trend Analysis */}
+      <Grid item xs={12} lg={8}>
+        <Card elevation={2} sx={{ height: 420 }}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} mb={3}>
+              Revenue Trend Analysis
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              Weekly revenue performance
+            </Typography>
+            <Box sx={{ height: 320 }}>
+              <MuiLineChart
+                xAxis={[{ scaleType: 'band', data: businessTrendData.xAxis }]}
+                series={[
+                  { 
+                    data: businessTrendData.trend, 
+                    label: 'Revenue Trend', 
+                    color: '#007bff',
+                    area: true,
+                  }
+                ]}
+                height={320}
+                margin={{ left: 60, right: 60, top: 20, bottom: 60 }}
+              />
+            </Box>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Payment Distribution */}
+      <Grid item xs={12} lg={4}>
+        <Card elevation={2} sx={{ height: 420 }}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} mb={3}>
+              Payment Distribution
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+              Settlement method breakdown
+            </Typography>
+            <Box sx={{ height: 250 }}>
+              <MuiPieChart
+                series={[
+                  {
+                    data: paymentDistribution,
+                    highlightScope: { faded: 'global', highlighted: 'item' },
+                    faded: { innerRadius: 30, additionalRadius: -30 },
+                  },
+                ]}
+                height={250}
+                margin={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              />
+            </Box>
+            <Stack spacing={1}>
+              {paymentDistribution.map((item) => (
+                <Box key={item.id} display="flex" alignItems="center" gap={1}>
+                  <Circle sx={{ color: item.color, fontSize: 8 }} />
+                  <Typography variant="body2">{item.label}</Typography>
+                  <Typography variant="body2" fontWeight={600} ml="auto">
+                    {item.value}%
+                  </Typography>
+                </Box>
+              ))}
+            </Stack>
+          </CardContent>
+        </Card>
+      </Grid>
+
+  return (
+    <LocalizationProvider dateAdapter={AdapterDateFns}>
+      <Box sx={{ 
+        p: { xs: 1, sm: 1.5, md: 2 }, 
+        backgroundColor: '#f8f9fa', 
+        minHeight: '100vh',
+        width: '100%',
+        maxWidth: '100vw',
+        overflowX: 'hidden'
+      }}>
+        {/* Enhanced Header Section with Location Controls */}
+        <Box mb={{ xs: 2, sm: 3, md: 4 }}>
+          <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
+            <Box>
+              <Typography 
+                variant="h4" 
+                fontWeight={700} 
+                color="primary.main"
+                sx={{ 
+                  fontSize: { xs: '1.75rem', sm: '2rem', md: '2.25rem' },
+                  mb: 1
+                }}
+              >
+                Business Intelligence Dashboard
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Real-time analytics and insights • {selectedLocation} • Last updated: {realTimeData.lastUpdated.toLocaleTimeString()}
+              </Typography>
+            </Box>
+            
+            {/* Location and Real-time Controls */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', minWidth: { xs: '100%', md: 'auto' } }}>
+              <FormControl variant="outlined" size="small" sx={{ minWidth: { xs: '100%', sm: 200 } }}>
+                <InputLabel>Store Location</InputLabel>
+                <Select
+                  value={selectedLocation}
+                  onChange={(e) => handleLocationChange(e.target.value)}
+                  label="Store Location"
+                  startAdornment={
+                    <InputAdornment position="start">
+                      <LocationOn sx={{ fontSize: 18 }} />
+                    </InputAdornment>
+                  }
+                >
+                  {locationOptions.map((location) => (
+                    <MenuItem key={location} value={location}>
+                      {location}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={isRealTimeActive}
+                    onChange={(e) => setIsRealTimeActive(e.target.checked)}
+                    color="success"
+                  />
+                }
+                label={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {isRealTimeActive ? <CloudSync color="success" /> : <CloudOff color="disabled" />}
+                    <Typography variant="body2" fontWeight={600}>
+                      Real-time
+                    </Typography>
+                  </Box>
+                }
+              />
+              
+              <Chip 
+                label={`📍 ${selectedLocation.split(' - ')[0]}`}
+                variant="outlined"
+                color="primary"
+                sx={{ fontWeight: 600 }}
+              />
+            </Box>
+          </Box>
+            
+            <Box display="flex" alignItems="center" gap={2}>
+              {/* Compact Beautiful Search Bar */}
+              <TextField
+                placeholder="Search..."
+                size="small"
+                sx={{ 
+                  width: 200,
+                  '& .MuiOutlinedInput-root': {
+                    height: 36,
+                    borderRadius: 1,
+                    backgroundColor: alpha('#f8f9fa', 0.8),
+                    border: '1px solid transparent',
+                    transition: 'all 0.2s ease-in-out',
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      border: 'none',
+                    },
+                    '&:hover': {
+                      backgroundColor: '#ffffff',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      transform: 'translateY(-1px)',
+                    },
+                    '&.Mui-focused': {
+                      backgroundColor: '#ffffff',
+                      boxShadow: '0 4px 12px rgba(66, 133, 244, 0.15)',
+                      border: '1px solid #4285f4',
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '8px 12px',
+                    fontSize: '0.875rem',
+                  }
+                }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start" sx={{ ml: 0.5 }}>
+                      <Search 
+                        fontSize="small" 
+                        sx={{ 
+                          color: '#9ca3af',
+                          transition: 'color 0.2s ease-in-out'
+                        }} 
+                      />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+              
+              <Button
+                variant="outlined"
+                startIcon={<Refresh />}
+                size="small"
+                sx={{ borderColor: '#4285f4', color: '#4285f4' }}
+              >
+                Refresh
+              </Button>
+              
+              <DatePicker
+                label="Start Date"
+                value={startDate}
+                onChange={(newValue) => setStartDate(newValue)}
+                slotProps={{ textField: { size: 'small', sx: { width: 150 } } }}
+              />
+
+              <DatePicker
+                label="End Date"
+                value={endDate}
+                onChange={(newValue) => setEndDate(newValue)}
+                slotProps={{ textField: { size: 'small', sx: { width: 150 } } }}
+              />
+
+              <FormControl size="small" sx={{ minWidth: 150 }}>
+                <InputLabel>Location</InputLabel>
+                <Select
+                  value={selectedLocation}
+                  label="Location"
+                  onChange={handleLocationChange}
+                >
+                  {locations.map((location) => (
+                    <MenuItem key={location.value} value={location.value}>
+                      {location.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <Box display="flex" alignItems="center" gap={1}>
+                <IconButton onClick={toggleOnlineMode} size="small">
+                  {isOnline ? <CloudSync color="success" /> : <CloudOff color="error" />}
+                </IconButton>
+                <Typography variant="caption" fontWeight={600} 
+                  color={isOnline ? 'success.main' : 'error.main'}>
+                  {isOnline ? 'Online' : 'Offline'}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {headerInfo.lastUpdate}
+                </Typography>
+              </Box>
+            </Box>
+          </Box>
+
+          {/* Beautiful Material-UI X Navigation Tabs */}
+          <Box sx={{ 
+            borderBottom: 1, 
+            borderColor: 'divider',
+            backgroundColor: 'background.paper',
+            borderRadius: 1,
+            p: 1,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+          }}>
+            <Tabs
+              value={selectedTab}
+              onChange={handleTabChange}
+              variant="fullWidth"
+              sx={{
+                '& .MuiTab-root': {
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  minHeight: 56,
+                  fontSize: '0.95rem',
+                  color: '#64748b',
+                  borderRadius: 1,
+                  margin: '0 4px',
+                  transition: 'all 0.2s ease-in-out',
+                  '&:hover': {
+                    backgroundColor: alpha('#4285f4', 0.08),
+                    color: '#4285f4',
+                    transform: 'translateY(-1px)',
+                  },
+                  '&.Mui-selected': {
+                    color: '#4285f4',
+                    backgroundColor: alpha('#4285f4', 0.12),
+                    fontWeight: 700,
+                    boxShadow: '0 2px 8px rgba(66, 133, 244, 0.2)',
+                  }
+                },
+                '& .MuiTabs-indicator': {
+                  backgroundColor: '#4285f4',
+                  height: 3,
+                  borderRadius: '1px 1px 0 0',
+                  boxShadow: '0 0 8px rgba(66, 133, 244, 0.4)',
+                },
+                '& .MuiTabs-flexContainer': {
+                  gap: 1,
+                }
+              }}
+            >
+              <Tab 
+                label={
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Box
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: selectedTab === 0 ? '#4285f4' : 'transparent',
+                        transition: 'all 0.2s ease-in-out',
+                      }}
+                    />
+                    Overview
+                  </Box>
+                }
+              />
+              <Tab 
+                label={
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Box
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: selectedTab === 1 ? '#4285f4' : 'transparent',
+                        transition: 'all 0.2s ease-in-out',
+                      }}
+                    />
+                    Performance
+                  </Box>
+                }
+              />
+              <Tab 
+                label={
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Box
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: selectedTab === 2 ? '#4285f4' : 'transparent',
+                        transition: 'all 0.2s ease-in-out',
+                      }}
+                    />
+                    Module Reports
+                  </Box>
+                }
+              />
+              <Tab 
+                label={
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Box
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: selectedTab === 3 ? '#4285f4' : 'transparent',
+                        transition: 'all 0.2s ease-in-out',
+                      }}
+                    />
+                    Analytics
+                  </Box>
+                }
+              />
+            </Tabs>
+          </Box>
+        </Box>
+
+        {/* Tab Content */}
+        <Box>
+          {selectedTab === 0 && <OverviewTab />}
+          {selectedTab === 1 && <PerformanceTab />}
+          {selectedTab === 2 && <ModuleReportsTab />}
+          {selectedTab === 3 && <AnalyticsTab />}
+        </Box>
+
+      {/* Settlement Detail Dialog */}
+      <Dialog
+          open={settlementDialogOpen}
+          onClose={() => setSettlementDialogOpen(false)}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Typography variant="h6" fontWeight={600}>
+                Settlement Details
+              </Typography>
+              <IconButton onClick={() => setSettlementDialogOpen(false)}>
+                <Close />
+              </IconButton>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <TableContainer component={Paper} elevation={0}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Location</strong></TableCell>
+                    <TableCell align="right"><strong>Cash</strong></TableCell>
+                    <TableCell align="right"><strong>Card</strong></TableCell>
+                    <TableCell align="right"><strong>UPI</strong></TableCell>
+                    <TableCell align="right"><strong>Credit</strong></TableCell>
+                    <TableCell align="right"><strong>Return</strong></TableCell>
+                    <TableCell align="right"><strong>Discount</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {settlementData.map((row, index) => (
+                    <TableRow key={index} hover>
+                      <TableCell>
+                        <Box display="flex" alignItems="center" gap={1}>
+                          <LocationOn fontSize="small" color="primary" />
+                          <strong>{row.location}</strong>
+                        </Box>
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>
+                        {row.cash}
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>
+                        {row.card}
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: theme.palette.primary.main, fontWeight: 600 }}>
+                        {row.upi}
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>
+                        {row.credit}
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>
+                        {row.return}
+                      </TableCell>
+                      <TableCell align="right" sx={{ color: theme.palette.secondary.main, fontWeight: 600 }}>
+                        {row.discount}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setSettlementDialogOpen(false)} variant="outlined">
+              Close
+            </Button>
+            <Button variant="contained" startIcon={<Receipt />}>
+              Export Report
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Total Bills Detail Dialog */}
+        <Dialog
+          open={totalBillsDialogOpen}
+          onClose={() => setTotalBillsDialogOpen(false)}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Typography variant="h6" fontWeight={600}>
+                Total Bills Details - 12.5% Growth Analysis
+              </Typography>
+              <IconButton onClick={() => setTotalBillsDialogOpen(false)}>
+                <Close />
+              </IconButton>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box mb={3}>
+              <Typography variant="body2" color="text.secondary" mb={2}>
+                Monthly Bills Comparison & Growth Analysis
+              </Typography>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={6}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Current Month</Typography>
+                    <Typography variant="h4" color="primary" fontWeight={700}>₹749,144</Typography>
+                    <Typography variant="body2" color="text.secondary">688 bills (561 Unsettled)</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Last Month</Typography>
+                    <Typography variant="h4" color="text.secondary" fontWeight={700}>₹666,350</Typography>
+                    <Typography variant="body2" color="text.secondary">612 bills (498 Unsettled)</Typography>
+                  </Card>
+                </Grid>
+              </Grid>
+            </Box>
+            <TableContainer component={Paper} elevation={0}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Period</strong></TableCell>
+                    <TableCell align="right"><strong>Total Bills</strong></TableCell>
+                    <TableCell align="right"><strong>Amount</strong></TableCell>
+                    <TableCell align="right"><strong>Settled</strong></TableCell>
+                    <TableCell align="right"><strong>Pending</strong></TableCell>
+                    <TableCell align="right"><strong>Growth %</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow hover>
+                    <TableCell><strong>This Month</strong></TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>688</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹749,144</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>127</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>561</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+12.5%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Last Month</strong></TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>612</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>₹666,350</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>114</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>498</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>-</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Week 1</strong></TableCell>
+                    <TableCell align="right">172</TableCell>
+                    <TableCell align="right">₹187,286</TableCell>
+                    <TableCell align="right">32</TableCell>
+                    <TableCell align="right">140</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main }}>+15.2%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Week 2</strong></TableCell>
+                    <TableCell align="right">186</TableCell>
+                    <TableCell align="right">₹203,451</TableCell>
+                    <TableCell align="right">38</TableCell>
+                    <TableCell align="right">148</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main }}>+18.7%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Week 3</strong></TableCell>
+                    <TableCell align="right">165</TableCell>
+                    <TableCell align="right">₹178,907</TableCell>
+                    <TableCell align="right">29</TableCell>
+                    <TableCell align="right">136</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main }}>+8.3%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Week 4</strong></TableCell>
+                    <TableCell align="right">165</TableCell>
+                    <TableCell align="right">₹179,500</TableCell>
+                    <TableCell align="right">28</TableCell>
+                    <TableCell align="right">137</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main }}>+7.9%</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setTotalBillsDialogOpen(false)} variant="outlined">
+              Close
+            </Button>
+            <Button variant="contained" startIcon={<Receipt />}>
+              Export Report
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Employees Detail Dialog */}
+        <Dialog
+          open={employeesDialogOpen}
+          onClose={() => setEmployeesDialogOpen(false)}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Typography variant="h6" fontWeight={600}>
+                Employee Details - 3.8% Growth Analysis
+              </Typography>
+              <IconButton onClick={() => setEmployeesDialogOpen(false)}>
+                <Close />
+              </IconButton>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box mb={3}>
+              <Typography variant="body2" color="text.secondary" mb={2}>
+                Employee Attendance & Productivity Analysis
+              </Typography>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={4}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Present Today</Typography>
+                    <Typography variant="h4" color="primary" fontWeight={700}>53</Typography>
+                    <Typography variant="body2" color="text.secondary">out of 56 total</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>On Leave</Typography>
+                    <Typography variant="h4" color="warning.main" fontWeight={700}>3</Typography>
+                    <Typography variant="body2" color="text.secondary">Planned absences</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Productivity</Typography>
+                    <Typography variant="h4" color="success.main" fontWeight={700}>87.4%</Typography>
+                    <Typography variant="body2" color="text.secondary">Average performance</Typography>
+                  </Card>
+                </Grid>
+              </Grid>
+            </Box>
+            <TableContainer component={Paper} elevation={0}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Department</strong></TableCell>
+                    <TableCell align="right"><strong>Total</strong></TableCell>
+                    <TableCell align="right"><strong>Present</strong></TableCell>
+                    <TableCell align="right"><strong>On Leave</strong></TableCell>
+                    <TableCell align="right"><strong>Productivity</strong></TableCell>
+                    <TableCell align="right"><strong>Growth %</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow hover>
+                    <TableCell><strong>Sarees</strong></TableCell>
+                    <TableCell align="right">18</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>16</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main }}>2</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>89.5%</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+4.2%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Handloom</strong></TableCell>
+                    <TableCell align="right">12</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>11</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main }}>1</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>92.3%</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+5.1%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Girls</strong></TableCell>
+                    <TableCell align="right">15</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>15</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main }}>0</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>85.7%</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+2.8%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Matching</strong></TableCell>
+                    <TableCell align="right">10</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>9</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main }}>1</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>88.2%</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+3.5%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Billing</strong></TableCell>
+                    <TableCell align="right">8</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>8</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main }}>0</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>94.6%</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+6.2%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Security</strong></TableCell>
+                    <TableCell align="right">6</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>5</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main }}>1</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>76.8%</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>+1.9%</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setEmployeesDialogOpen(false)} variant="outlined">
+              Close
+            </Button>
+            <Button variant="contained" startIcon={<People />}>
+              Export Report
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Stock Value Detail Dialog */}
+        <Dialog
+          open={stockValueDialogOpen}
+          onClose={() => setStockValueDialogOpen(false)}
+          maxWidth="lg"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Typography variant="h6" fontWeight={600}>
+                Stock Value Details - 2.1% Decline Analysis
+              </Typography>
+              <IconButton onClick={() => setStockValueDialogOpen(false)}>
+                <Close />
+              </IconButton>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box mb={3}>
+              <Typography variant="body2" color="text.secondary" mb={2}>
+                Stock Valuation & Inventory Analysis by Location
+              </Typography>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={3}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Current Value</Typography>
+                    <Typography variant="h4" color="primary" fontWeight={700}>₹45,791,377</Typography>
+                    <Typography variant="body2" color="text.secondary">₹73,523,765 total</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={3}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Last Month</Typography>
+                    <Typography variant="h4" color="text.secondary" fontWeight={700}>₹46,755,289</Typography>
+                    <Typography variant="body2" color="text.secondary">Previous period</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={3}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Variance</Typography>
+                    <Typography variant="h4" color="error.main" fontWeight={700}>-₹963,912</Typography>
+                    <Typography variant="body2" color="text.secondary">Monthly change</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={3}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Turnover Rate</Typography>
+                    <Typography variant="h4" color="info.main" fontWeight={700}>68.3%</Typography>
+                    <Typography variant="body2" color="text.secondary">Inventory efficiency</Typography>
+                  </Card>
+                </Grid>
+              </Grid>
+            </Box>
+            <TableContainer component={Paper} elevation={0}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Location</strong></TableCell>
+                    <TableCell align="right"><strong>Sarees</strong></TableCell>
+                    <TableCell align="right"><strong>Handloom</strong></TableCell>
+                    <TableCell align="right"><strong>Girls</strong></TableCell>
+                    <TableCell align="right"><strong>Matching</strong></TableCell>
+                    <TableCell align="right"><strong>Total Value</strong></TableCell>
+                    <TableCell align="right"><strong>Change %</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow hover>
+                    <TableCell><strong>Tirupur Main</strong></TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.primary.main, fontWeight: 600 }}>₹8,456,230</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>₹3,892,156</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹2,845,930</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹1,567,842</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹16,762,158</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>-1.8%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Salem Branch</strong></TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.primary.main, fontWeight: 600 }}>₹6,234,567</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>₹2,678,934</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹1,986,754</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹1,123,456</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹12,023,711</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>-2.3%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Erode Store</strong></TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.primary.main, fontWeight: 600 }}>₹4,567,890</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>₹2,123,567</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹1,534,698</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹987,654</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹9,213,809</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>-2.8%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Coimbatore</strong></TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.primary.main, fontWeight: 600 }}>₹3,456,789</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>₹1,897,654</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹1,234,567</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹856,432</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹7,445,442</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>-1.9%</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Warehouse</strong></TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.primary.main, fontWeight: 600 }}>₹2,345,678</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>₹1,456,789</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹987,654</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹567,123</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>₹5,357,244</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>-1.5%</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setStockValueDialogOpen(false)} variant="outlined">
+              Close
+            </Button>
+            <Button variant="contained" startIcon={<BusinessCenter />}>
+              Export Report
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Total Returns Detail Dialog */}
+        <Dialog
+          open={totalReturnsDialogOpen}
+          onClose={() => setTotalReturnsDialogOpen(false)}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Typography variant="h6" fontWeight={600}>
+                Total Returns Details - 1.5% Decline Analysis
+              </Typography>
+              <IconButton onClick={() => setTotalReturnsDialogOpen(false)}>
+                <Close />
+              </IconButton>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box mb={3}>
+              <Typography variant="body2" color="text.secondary" mb={2}>
+                Product Returns & Quality Analysis
+              </Typography>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={4}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Total Returns</Typography>
+                    <Typography variant="h4" color="error.main" fontWeight={700}>₹48,325</Typography>
+                    <Typography variant="body2" color="text.secondary">24 items returned</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Return Rate</Typography>
+                    <Typography variant="h4" color="warning.main" fontWeight={700}>3.2%</Typography>
+                    <Typography variant="body2" color="text.secondary">of total sales</Typography>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={4}>
+                  <Card elevation={1} sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
+                    <Typography variant="h6" fontWeight={600} mb={2}>Processing Time</Typography>
+                    <Typography variant="h4" color="info.main" fontWeight={700}>2.4 hrs</Typography>
+                    <Typography variant="body2" color="text.secondary">average resolution</Typography>
+                  </Card>
+                </Grid>
+              </Grid>
+            </Box>
+            <TableContainer component={Paper} elevation={0}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Category</strong></TableCell>
+                    <TableCell align="right"><strong>Items</strong></TableCell>
+                    <TableCell align="right"><strong>Value</strong></TableCell>
+                    <TableCell align="right"><strong>Reason</strong></TableCell>
+                    <TableCell align="right"><strong>Status</strong></TableCell>
+                    <TableCell align="right"><strong>Refund</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow hover>
+                    <TableCell><strong>Sarees</strong></TableCell>
+                    <TableCell align="right">8</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>₹18,450</TableCell>
+                    <TableCell align="right">Defective</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>Processed</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹18,450</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Handloom</strong></TableCell>
+                    <TableCell align="right">6</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>₹12,875</TableCell>
+                    <TableCell align="right">Size Issue</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>Pending</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹0</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Girls</strong></TableCell>
+                    <TableCell align="right">5</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>₹9,650</TableCell>
+                    <TableCell align="right">Color Fade</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>Processed</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹9,650</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Matching</strong></TableCell>
+                    <TableCell align="right">3</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>₹4,850</TableCell>
+                    <TableCell align="right">Wrong Item</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>Processed</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.success.main, fontWeight: 600 }}>₹4,850</TableCell>
+                  </TableRow>
+                  <TableRow hover>
+                    <TableCell><strong>Others</strong></TableCell>
+                    <TableCell align="right">2</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.error.main, fontWeight: 600 }}>₹2,500</TableCell>
+                    <TableCell align="right">Damaged</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.info.main, fontWeight: 600 }}>In Review</TableCell>
+                    <TableCell align="right" sx={{ color: theme.palette.warning.main, fontWeight: 600 }}>₹0</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setTotalReturnsDialogOpen(false)} variant="outlined">
+              Close
+            </Button>
+            <Button variant="contained" startIcon={<Assignment />}>
+              Export Report
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Grid>
+      </Box>
+    </LocalizationProvider>
+  );
+}
+
+// Wrap DashboardsPage with Error Boundary
+const DashboardsPageWithErrorBoundary = () => {
+  return (
+    <DashboardErrorBoundary>
+      <DashboardsPage />
+    </DashboardErrorBoundary>
+  );
+};
+
+export default DashboardsPageWithErrorBoundary;

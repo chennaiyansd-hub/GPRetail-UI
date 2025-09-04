@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GpRetail - Textile Billing Solution</title>
+    
+    <!-- Preload Roboto fonts for better performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Material UI font optimization -->
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap"></noscript>
+    
+    <!-- Meta tags for better SEO and PWA support -->
+    <meta name="description" content="GpRetail - Comprehensive textile billing solution for GPRetail company">
+    <meta name="theme-color" content="#42a5f5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="GpRetail">
+    
+    <!-- Inline critical CSS for font fallback -->
+    <style>
+      body {
+        font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      
+      *, *::before, *::after {
+        box-sizing: inherit;
+      }
+      
+      /* Loading state */
+      #root {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+      }
+      
+      /* Hide loading state once React loads */
+      #root:not(:empty) {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Loading indicator shown while React app loads -->
+      <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: Roboto, sans-serif;">
+        <div style="text-align: center;">
+          <div style="width: 64px; height: 64px; border: 4px solid #e0e0e0; border-top: 4px solid #42a5f5; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px;"></div>
+          <h2 style="color: #2c2c2c; font-weight: 500; margin: 0 0 8px 0;">Loading GpRetail...</h2>
+          <p style="color: #666666; margin: 0;">Textile Billing Solution</p>
+        </div>
+      </div>
+      <style>
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      </style>
+    </div>
+    <script type="module" src="/main.jsx"></script>
+  </body>
+</html>
